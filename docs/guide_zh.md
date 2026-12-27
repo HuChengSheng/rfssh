@@ -129,23 +129,24 @@ async fn interactive_shell(conn: &Connection) -> Result<()> {
 
 ## 4. SFTP 文件上传与下载（需开启 `features = ["sftp"]`）
 
-在已登录的 `Connection` 上打开 `"sftp"` 子系统通道，并交给 `rfssh::sftp::Client`：
+在已登录的 `Connection` 上打开 `"sftp"` 子系统通道，并交给 `rfssh::sftp::Client`。示例使用 `SingleFile` 提供的虚拟文件名 `file`。上传会覆盖目标文件，连接其他服务端时请选择已获授权的路径。
 
 ```rust,no_run
 use rfssh::{Connection, sftp};
 
 async fn transfer(conn: &Connection) -> Result<(), Box<dyn std::error::Error>> {
-    let channel = conn.subsystem("sftp").await?;
-    let mut sftp = sftp::Client::connect(channel).await?;
+    let mut channel = conn.subsystem("sftp").await?;
+    let mut sftp = sftp::Client::connect(&mut channel).await?;
 
     // 从任意 AsyncRead 上传文件
-    sftp.upload("hello.txt", &b"hello from rfssh\n"[..]).await?;
+    sftp.upload("file", &b"hello from rfssh\n"[..]).await?;
 
     // 下载到任意 AsyncWrite（如 Vec<u8> 或 tokio::fs::File）
     let mut buf = Vec::new();
-    sftp.download("hello.txt", &mut buf).await?;
+    sftp.download("file", &mut buf).await?;
 
     sftp.close().await?;
+    channel.close().await?;
     Ok(())
 }
 ```
@@ -193,7 +194,7 @@ async fn local_forward(conn: &Connection) -> Result<()> {
 
 ```toml
 [dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
+rfssh = { version = "0.1.0", features = ["sftp", "forward"] }
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -231,7 +232,7 @@ tokio = { version = "1", features = ["full"] }
 用 `default-features = false` 关闭这条依赖的默认特性，再明确选择角色和功能。例如，只构建需要 TCP 转发的 SSH 服务端时，可将上方的 `rfssh` 依赖行替换为以下内容。
 
 ```toml
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", default-features = false, features = ["server", "net", "forward"] }
+rfssh = { version = "0.1.0", default-features = false, features = ["server", "net", "forward"] }
 ```
 
 这个组合适合由宿主提供密钥的服务端。需要读取带口令的 OpenSSH 私钥时加上 `key-encryption`，需要混合密钥交换时加上 `hybrid`。关闭默认特性后，内置跳板机客户端的完整组合是 `["client", "net", "known-hosts", "config", "forward"]`。
@@ -247,4 +248,4 @@ cargo run --locked --features sftp --example sftp
 cargo run --locked --features forward --example port_forward
 ```
 
-完整的特性依赖关系见 [Cargo.toml](../Cargo.toml#L25)。
+完整的特性依赖关系见 [Cargo.toml](../Cargo.toml)。

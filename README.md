@@ -1,33 +1,38 @@
 # rfssh · Rust Fast SSH
 
-[![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT License](LICENSE)
+[Release v0.1.0](https://github.com/HuChengSheng/rfssh/releases/tag/v0.1.0) · [crates.io](https://crates.io/crates/rfssh/0.1.0) · [docs.rs](https://docs.rs/rfssh/0.1.0/rfssh/) · [![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT License](LICENSE)
 
 [简体中文](README_zh.md) · [Quick start](#quick-start) · [Examples](examples) · [Cargo features](docs/guide.md#cargo-features) · [Usage guide](docs/guide.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-**rfssh** is a clean, embeddable SSH-2 client and server library for **Rust** and **Tokio**.
-Use it to run remote commands, host custom SSH endpoints, open interactive terminals (PTY), transfer files over SFTP, or forward TCP/Unix ports—over regular TCP sockets or any async `AsyncRead + AsyncWrite` stream.
+**rfssh** is an embeddable SSH-2 client and server library for **Rust** and **Tokio**.
+Version 0.1.0 supports public-key login, remote commands and terminal sessions by default. Add SFTP or TCP and Unix socket forwarding through Cargo features. Connect over TCP or supply a stream implementing `AsyncRead + AsyncWrite + Send + Unpin + 'static`.
 
 ## Why rfssh?
 
-- **Simple High-Level API**: Build an SSH `Client` or `Server` in ~15 lines of Rust.
-- **Safe by Default**: `#![forbid(unsafe_code)]`, mandatory host-key verification before login, modern AEAD ciphers + Ed25519 + post-quantum hybrid key exchange (`mlkem768x25519-sha256`).
-- **Embeddable & Explicit**: `rfssh` never spawns `/bin/sh` or touches local sockets behind your back—your application decides which commands, files, or forwarding targets to allow.
-- **Bounded Resources**: Built-in timeouts, channel flow control, connection/global memory limits, and optional per-IP rate limiting (`SourceLimits`).
-- **Modular builds** include public-key login, remote commands and interactive terminals by default. Add SFTP, port forwarding and other capabilities through Cargo.
+- The high-level `Client` verifies the host before login. The default policy uses AEAD ciphers and Ed25519 signatures and prefers hybrid key exchange (`mlkem768x25519-sha256`).
+- Your application decides which commands, files and forwarding targets to allow. The server never launches a system shell automatically.
+- Set timeouts, channel windows and queue memory budgets per connection or across a server. Enable per-IP admission controls with `SourceLimits`.
+- The crate forbids unsafe Rust in its own code.
 
 ---
 
 ## Installation
 
-`0.1.0` is in development. With **Rust 1.91+** and **Tokio**, add the Git dependency to your application's `Cargo.toml`. The default build includes both the SSH client and server. Commit your application's `Cargo.lock` to pin the revision.
+Use **Rust 1.91+** and add these dependencies to your application's `Cargo.toml`. Commit the application's `Cargo.lock` to preserve the resolved versions.
 
 ```toml
 [dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
+rfssh = "0.1.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
-To enable SFTP and TCP forwarding, add `features = ["sftp", "forward"]` to the `rfssh` dependency above. Keep just the names you need. [See complete configuration examples by use case](docs/guide.md#cargo-features).
+To enable SFTP and TCP forwarding, replace the `rfssh` line with `rfssh = { version = "0.1.0", features = ["sftp", "forward"] }`. See [feature combinations](docs/guide.md#cargo-features).
+
+If your registry cannot resolve the version yet, use the Git tag in place of the registry dependency.
+
+```toml
+rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", tag = "v0.1.0" }
+```
 
 ---
 
@@ -38,7 +43,7 @@ To enable SFTP and TCP forwarding, add `features = ["sftp", "forward"]` to the `
 Clone the repository and run a local example. Each example creates temporary keys and works without a system SSH daemon.
 
 ```console
-git clone https://github.com/HuChengSheng/rfssh.git
+git clone --branch v0.1.0 https://github.com/HuChengSheng/rfssh.git
 cd rfssh
 cargo run --locked --example embedded
 cargo run --locked --example tcp
@@ -49,13 +54,15 @@ cargo run --locked --features forward --example port_forward
 
 | Example | What it shows |
 | --- | --- |
-| [`examples/embedded.rs`](examples/embedded.rs) | Minimal client + server over an in-memory stream (`ready` command) |
+| [`examples/embedded.rs`](examples/embedded.rs) | In-memory client and server. The `status` command returns `ready`. |
 | [`examples/tcp.rs`](examples/tcp.rs) | Real local TCP listener and client connection (`127.0.0.1`) |
 | [`examples/terminal.rs`](examples/terminal.rs) | Interactive PTY / shell session |
 | [`examples/sftp.rs`](examples/sftp.rs) | SFTP v3 file upload and download |
 | [`examples/port_forward.rs`](examples/port_forward.rs) | Local TCP port forwarding through an SSH tunnel |
 
-### 2. SSH Client: Connect and Run a Command
+### 2. Connect and run a command
+
+The next two snippets are independent. Replace the example host and key paths with your own values. For a matching client and server, run [the TCP example](examples/tcp.rs).
 
 ```rust,no_run
 use rfssh::{Client, HostTrust, Result, identity::KeyPair};

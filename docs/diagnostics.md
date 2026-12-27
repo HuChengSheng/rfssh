@@ -9,7 +9,7 @@ When you need to know **where** an operation failed and **whether it is safe to 
 
 ## 1. Standard vs. Detailed Entry Points
 
-Every major operation has a `*_detailed` counterpart returning `Result<T, rfssh::Failure>`:
+The following `*_detailed` methods return `Result<T, rfssh::Failure>`.
 
 | Scope | Standard (`Error`) | Detailed (`Failure`) |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Every major operation has a `*_detailed` counterpart returning `Result<T, rfssh:
 | Server login | `accept`, `attach` | `accept_detailed`, `attach_detailed` |
 | Connection / Handle | `open`, `global`, `rekey`, `close` | `open_detailed`, `global_detailed`, `rekey_detailed`, `close_detailed` |
 | Channel | `request` | `request_detailed` |
-| Command | `start`, `output` | `start_detailed`, `output_detailed`, `report` |
+| Command | `start`, `output` | `start_detailed`, `output_detailed` |
 
 Always match structured fields (`failure.kind()`, `failure.stage`, `failure.submission`) rather than matching formatted error strings.
 
@@ -25,7 +25,9 @@ Always match structured fields (`failure.kind()`, `failure.stage`, `failure.subm
 
 ## 2. Keeping Partial Output & Checking Retry Safety (`Command::report`)
 
-If a network drop or timeout interrupts a running command, `output()` returns an `Err`, whereas `report()` returns a `CommandReport` keeping all `stdout`/`stderr` bytes received so far plus the exact `Submission` state:
+`Command::report().await` returns a `CommandReport` even when a timeout or disconnect interrupts the command. Inspect `report.error`, `report.submission` and `report.output` before consuming it with `into_result()`.
+
+`capture_limit` caps the combined bytes retained from stdout and stderr, with a default of 1 MiB. Check `report.output.truncated` for omitted data. The `stdout_bytes` and `stderr_bytes` counters include bytes received beyond the limit.
 
 ```rust,no_run
 use rfssh::{Connection, Failure, Output, Submission};
@@ -59,7 +61,7 @@ async fn run_safely(conn: &Connection) -> Result<Output, Failure> {
 | `NotSubmitted` | Failed locally (e.g. channel open failed or quota full) before sending the request | **Yes** |
 | `Rejected` | The peer explicitly refused the request | **Yes** (after fixing reason) |
 | `Unconfirmed` | Sent to the transport, but disconnected/timed out before confirmation | **No** — peer may have executed it |
-| `Accepted` | The peer accepted the command (check `output.status` and `error` for completion) | **No** — command ran |
+| `Accepted` | The peer acknowledged the request. Completion is still uncertain until you check `report.error` and `report.output.status`. | **No** |
 
 > **Note:** A non-zero remote exit code (e.g., `ExitStatus::Code(1)`) is a **successful SSH protocol exchange**, not an `rfssh::Error`. Check `output.status` for the remote command's exit code.
 

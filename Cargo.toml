@@ -10,17 +10,21 @@ description = "Async SSH-2 client and server for Rust and Tokio with SFTP, port 
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/HuChengSheng/rfssh"
-documentation = "https://github.com/HuChengSheng/rfssh/blob/main/docs/guide.md"
+documentation = "https://docs.rs/rfssh"
 keywords = ["ssh", "sftp", "tokio", "ssh-client", "ssh-server"]
 categories = ["network-programming", "asynchronous"]
 include = [
     "/src/**", "/tests/**", "/examples/**",
-    "/README*.md", "/LICENSE", "/SECURITY*.md", "/CHANGELOG*.md", "/Cargo.lock",
+    "/README*.md", "/LICENSE", "/SECURITY*.md", "/CHANGELOG.md", "/Cargo.lock",
+    "/CONTRIBUTING*.md", "/CODE_OF_CONDUCT.md",
     "/docs/guide.md", "/docs/guide_zh.md",
     "/docs/design.md", "/docs/design_zh.md",
     "/docs/diagnostics.md", "/docs/diagnostics_zh.md",
     "/docs/resources.md", "/docs/resources_zh.md",
 ]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = ["client","server","net","known-hosts","key-encryption","hybrid"]

@@ -129,23 +129,24 @@ See [`examples/terminal.rs`](../examples/terminal.rs) for a complete runnable PT
 
 ## 4. SFTP File Upload & Download (`features = ["sftp"]`)
 
-Open the `"sftp"` subsystem channel on an authenticated `Connection` and wrap it in `rfssh::sftp::Client`:
+Open the `"sftp"` subsystem on an authenticated `Connection` and pass its channel to `rfssh::sftp::Client`. The example uses the virtual name `file` exposed by `SingleFile`. Uploading overwrites the destination, so select an authorized path when using another server.
 
 ```rust,no_run
 use rfssh::{Connection, sftp};
 
 async fn transfer(conn: &Connection) -> Result<(), Box<dyn std::error::Error>> {
-    let channel = conn.subsystem("sftp").await?;
-    let mut sftp = sftp::Client::connect(channel).await?;
+    let mut channel = conn.subsystem("sftp").await?;
+    let mut sftp = sftp::Client::connect(&mut channel).await?;
 
     // Upload from any AsyncRead
-    sftp.upload("hello.txt", &b"hello from rfssh\n"[..]).await?;
+    sftp.upload("file", &b"hello from rfssh\n"[..]).await?;
 
     // Download into any AsyncWrite (such as Vec<u8> or tokio::fs::File)
     let mut buf = Vec::new();
-    sftp.download("hello.txt", &mut buf).await?;
+    sftp.download("file", &mut buf).await?;
 
     sftp.close().await?;
+    channel.close().await?;
     Ok(())
 }
 ```
@@ -193,7 +194,7 @@ Parse an OpenSSH config subset with `rfssh::config::Config::parse(...)`, plan th
 
 ```toml
 [dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
+rfssh = { version = "0.1.0", features = ["sftp", "forward"] }
 tokio = { version = "1", features = ["full"] }
 ```
 
@@ -231,7 +232,7 @@ These recipes keep the defaults. Cargo selects which APIs to compile. Your appli
 Use `default-features = false` to turn off defaults for this dependency and select the roles and features explicitly. For a server with TCP forwarding, replace the `rfssh` line above with the following entry.
 
 ```toml
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", default-features = false, features = ["server", "net", "forward"] }
+rfssh = { version = "0.1.0", default-features = false, features = ["server", "net", "forward"] }
 ```
 
 This server can use keys supplied by the host. Add `key-encryption` to read encrypted OpenSSH private keys or `hybrid` for hybrid key exchange. With defaults disabled, the complete set for the built-in jump client is `["client", "net", "known-hosts", "config", "forward"]`.
@@ -247,4 +248,4 @@ cargo run --locked --features sftp --example sftp
 cargo run --locked --features forward --example port_forward
 ```
 
-See [Cargo.toml](../Cargo.toml#L25) for all feature dependencies.
+See [Cargo.toml](../Cargo.toml) for all feature dependencies.

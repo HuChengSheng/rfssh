@@ -1,0 +1,106 @@
+name: Rust crate
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag (vX.Y.Z)
+        required: true
+        type: string
+      publish:
+        description: Publish the verified public GitHub Release to crates.io
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rfssh-crates-io
+  cancel-in-progress: false
+
+env:
+  RUSTUP_TOOLCHAIN: "1.97.1"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      checksum: ${{ steps.package.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate release identity
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo metadata --locked --format-version 1 --no-deps |
+            jq -e --arg tag "$TAG" '(.packages | length) == 1 and
+              (.packages[0] | .name == "rfssh" and .license == "MIT" and ("v" + .version) == $tag)'
+      - name: Verify documentation, examples and the Cargo archive
+        id: package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cargo test --locked --all-features --doc
+          cargo build --locked --examples --all-features
+          cargo publish --locked --all-features --dry-run --registry crates-io
+          cargo package --locked
+          cd target/package
+          archive="rfssh-${TAG#v}.crate"
+          test "$(tar -xOf "$archive" "${archive%.crate}/.cargo_vcs_info.json" | jq -r '.git.sha1')" = "$GITHUB_SHA"
+          sha256sum "$archive" | tee rfssh_sha256_checksums.txt
+          echo "checksum=$(cut -d' ' -f1 rfssh_sha256_checksums.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rfssh-crate
+          path: |
+            target/package/rfssh-*.crate
+            target/package/rfssh_sha256_checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: inputs.publish && github.ref == 'refs/heads/main' && github.repository == 'HuChengSheng/rfssh'
+    environment: crates-io
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Match the stable release, tag, commit and both archive digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          CHECKSUM: ${{ needs.verify.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$CHECKSUM" =~ ^[0-9a-f]{64}$ ]]
+          test "$(gh release view "$TAG" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          archive="rfssh-${TAG#v}.crate"
+          gh release download "$TAG" --pattern "$archive" --pattern rfssh_sha256_checksums.txt --dir "$RUNNER_TEMP"
+          printf '%s  %s\n' "$CHECKSUM" "$archive" | cmp - "$RUNNER_TEMP/rfssh_sha256_checksums.txt"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo package --locked --no-verify
+          printf '%s  %s\n' "$CHECKSUM" "$RUNNER_TEMP/$archive" "$CHECKSUM" "target/package/$archive" | sha256sum --check --strict
+      - name: Upload the verified crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CARGO_REGISTRY_TOKEN"
+          cargo publish --locked --registry crates-io --no-verify

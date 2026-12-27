@@ -2,9 +2,9 @@
 
 [简体中文](SECURITY_zh.md)
 
-## Current Status
+## Supported scope
 
-`rfssh` `0.1.0` is currently in pre-release development. Do not deploy unreleased development snapshots to production environments without independent review.
+Please report issues affecting rfssh 0.1.0, including optional features. The library provides SSH-2 client and server APIs for Tokio. Applications are responsible for their trust policy, credential handling, service authorization and deployment isolation. Review these boundaries before deploying.
 
 ## Reporting a Vulnerability
 
@@ -21,10 +21,8 @@ To help us reproduce the issue quickly, please include:
 
 > **Important:** Never attach real private keys, passwords, session payloads, or private host configurations to a report.
 
-## Response Targets (Post-Release)
+## Response targets
 
-Once a public release is officially supported, our response targets are:
+We aim to acknowledge reports within one business day and provide an initial assessment of severity and scope within three business days.
 
-- **1 business day**: Acknowledge receipt of the report.
-- **3 business days**: Provide an initial severity and scope assessment.
-- **Coordinated disclosure**: Work together on a fix window before public disclosure so downstream users have time to upgrade.
+For confirmed high-impact issues, we aim to share progress with the reporter and coordinate disclosure so downstream users have time to upgrade.

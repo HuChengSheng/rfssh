@@ -1,33 +1,38 @@
 # rfssh · Rust Fast SSH
 
-[![rfssh 检查](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT 许可证](LICENSE)
+[发布说明 v0.1.0](https://github.com/HuChengSheng/rfssh/releases/tag/v0.1.0) · [crates.io](https://crates.io/crates/rfssh/0.1.0) · [docs.rs](https://docs.rs/rfssh/0.1.0/rfssh/) · [![rfssh 检查](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT 许可证](LICENSE)
 
 [English](README.md) · [快速上手](#快速上手) · [示例](examples) · [功能配置](docs/guide_zh.md#cargo-特性配置) · [使用指南](docs/guide_zh.md) · [参与贡献](CONTRIBUTING_zh.md) · [安全政策](SECURITY_zh.md)
 
-**rfssh** 是一个基于 **Rust** 和 **Tokio** 的轻量、可嵌入 SSH-2 客户端与服务端库。
-你可以用它在普通 TCP 连接或任意异步流（`AsyncRead + AsyncWrite`）之上执行远程命令、构建内嵌 SSH 服务端、打开交互式终端（PTY）、通过 SFTP 传输文件，或进行 TCP/Unix 端口转发。
+**rfssh** 是基于 **Rust** 和 **Tokio** 的可嵌入 SSH-2 客户端与服务端库。
+0.1.0 默认支持公钥登录、远程命令和伪终端会话。SFTP、TCP 和 Unix 套接字转发可通过 Cargo 特性按需启用。你可以使用 TCP 或自行提供实现 `AsyncRead + AsyncWrite + Send + Unpin + 'static` 的流。
 
 ## 核心特点
 
-- **简单易用**：只需十几行代码即可启动一个完整的 SSH 客户端或服务端。
-- **默认安全**：全库禁用 `unsafe`（`#![forbid(unsafe_code)]`），登录前强制校验服务端主机密钥，默认启用现代 AEAD 加密、Ed25519 签名与后量子混合密钥交换（`mlkem768x25519-sha256`）。
-- **显式可控**：不会在后台偷偷调用系统 `/bin/sh` 或擅自开放端口；允许执行哪些命令、读写哪些文件、转发到哪些地址，完全由你的业务代码决定。
-- **资源有界**：内置握手与请求超时、通道窗口流控、单连接与全局内存上限，以及可选的单 IP 接入限流（`SourceLimits`）。
-- 默认配置支持**公钥登录、远程命令和交互式终端**。SFTP、端口转发等功能可通过 Cargo 按需添加。
+- 高级客户端 `Client` 在登录前核验主机身份。默认策略采用 AEAD 加密和 Ed25519 签名，优先协商混合密钥交换（`mlkem768x25519-sha256`）。
+- 应用负责授权可执行的命令、可访问的文件和转发目标。服务端不会自动启动系统 Shell。
+- 支持配置超时、通道窗口、单连接与服务端共享的队列内存预算。可通过 `SourceLimits` 启用单 IP 接入限制。
+- rfssh 自身代码禁止使用 `unsafe`。
 
 ---
 
 ## 安装
 
-`0.1.0` 仍在开发中，尚未发布到 crates.io。使用 **Rust 1.91+** 和 **Tokio**，将以下依赖加入应用的 `Cargo.toml`。默认配置已包含 SSH 客户端和服务端。提交应用的 `Cargo.lock` 即可锁定所用版本。
+使用 **Rust 1.91+**，将以下依赖加入应用的 `Cargo.toml`。提交应用的 `Cargo.lock` 可锁定实际解析出的依赖版本。
 
 ```toml
 [dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
+rfssh = "0.1.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
-例如，要同时启用 SFTP 和 TCP 转发，在上面的 `rfssh` 依赖中添加 `features = ["sftp", "forward"]`。只需其中一项时，保留对应名称即可。[按场景查看完整配置和用法](docs/guide_zh.md#cargo-特性配置)。
+同时启用 SFTP 和 TCP 转发时，将上面的 `rfssh` 一行替换为 `rfssh = { version = "0.1.0", features = ["sftp", "forward"] }`。详见[按场景选择特性](docs/guide_zh.md#cargo-特性配置)。
+
+如果仓库索引暂时无法解析该版本，可将 `rfssh` 依赖替换为固定的 Git 标签。
+
+```toml
+rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", tag = "v0.1.0" }
+```
 
 ---
 
@@ -38,7 +43,7 @@ tokio = { version = "1", features = ["full"] }
 克隆仓库后任选一条示例命令运行。示例会生成临时密钥，无需配置本机 `sshd` 或个人私钥。
 
 ```console
-git clone https://github.com/HuChengSheng/rfssh.git
+git clone --branch v0.1.0 https://github.com/HuChengSheng/rfssh.git
 cd rfssh
 cargo run --locked --example embedded
 cargo run --locked --example tcp
@@ -55,7 +60,9 @@ cargo run --locked --features forward --example port_forward
 | [`examples/sftp.rs`](examples/sftp.rs) | SFTP v3 文件上传与下载 |
 | [`examples/port_forward.rs`](examples/port_forward.rs) | 通过 SSH 隧道进行本地 TCP 端口转发 |
 
-### 2. 客户端：连接服务器并执行命令
+### 2. 连接服务器并执行命令
+
+下文的客户端与服务端是两个独立示例。使用前请替换主机名和密钥路径。需要在本机运行配套的客户端与服务端时，请使用 [TCP 示例](examples/tcp.rs)。
 
 ```rust,no_run
 use rfssh::{Client, HostTrust, Result, identity::KeyPair};

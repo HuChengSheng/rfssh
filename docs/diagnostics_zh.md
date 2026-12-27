@@ -15,7 +15,7 @@
 | 服务端登录 | `accept`、`attach` | `accept_detailed`、`attach_detailed` |
 | 连接与句柄 | `open`、`global`、`rekey`、`close` | `open_detailed`、`global_detailed`、`rekey_detailed`、`close_detailed` |
 | 通道请求 | `request` | `request_detailed` |
-| 命令执行 | `start`、`output` | `start_detailed`、`output_detailed`、`report` |
+| 命令执行 | `start`、`output` | `start_detailed`、`output_detailed` |
 
 在业务代码中请通过 `failure.kind()`、`failure.stage` 和 `failure.submission` 等结构化字段进行分支处理，不要靠解析错误字符串文本来判断原因。
 
@@ -23,7 +23,9 @@
 
 ## 2. 保留部分输出与判断能否重试（`Command::report`）
 
-当命令执行中途发生超时或网络断开时，`output()` 会直接返回错误；而 `report()` 会返回 `CommandReport`，完整保留中断前已收到的 `stdout` / `stderr` 数据以及请求提交状态：
+`Command::report().await` 直接返回 `CommandReport`，即使发生超时或断线也能读取报告。调用 `into_result()` 会消费报告，建议先检查 `report.error`、`report.submission` 和 `report.output`。
+
+`capture_limit` 限制 stdout 和 stderr 合计保留的字节数，默认 1 MiB。通过 `report.output.truncated` 判断输出是否被截断。`stdout_bytes` 和 `stderr_bytes` 统计实际收到的字节数，包含超出上限的部分。
 
 ```rust,no_run
 use rfssh::{Connection, Failure, Output, Submission};
@@ -57,7 +59,7 @@ async fn run_safely(conn: &Connection) -> Result<Output, Failure> {
 | `NotSubmitted` | 请求根本没发给对端（例如本地配额已满或打开通道失败） | **可以** |
 | `Rejected` | 对端明确拒绝了该请求（未执行） | **可以**（排查拒绝原因后） |
 | `Unconfirmed` | 请求已交由传输层发送，但收到确认前断线或超时 | **不可以**（对端可能已开始执行） |
-| `Accepted` | 对端已受理命令（需进一步检查 `output.status` 与是否有中途断线错误） | **不可以**（对端已执行） |
+| `Accepted` | 对端已受理请求，仍需检查 `report.error` 和 `report.output.status` 判断命令是否完成 | **不可以** |
 
 > **注意**：远端命令返回非零退出码（例如 `ExitStatus::Code(1)`）属于**正常完成的命令结果**，不会返回 `Error`；请通过 `output.status` 判断远端程序的返回码。
 
