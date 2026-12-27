@@ -1,6 +1,6 @@
 # rfssh · Rust Fast SSH
 
-[![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT or Apache-2.0](#license)
+[![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT License](LICENSE)
 
 [简体中文](README_zh.md) · [Quick start](#quick-start) · [Examples](examples) · [Usage guide](docs/guide.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
@@ -171,4 +171,4 @@ See [`Cargo.toml`](Cargo.toml) for the exact dependency mapping of each feature.
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+rfssh is licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.

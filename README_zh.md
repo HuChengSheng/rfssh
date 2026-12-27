@@ -1,6 +1,6 @@
 # rfssh · Rust Fast SSH
 
-[![rfssh 检查](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT 或 Apache-2.0](#开源许可)
+[![rfssh 检查](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT 许可证](LICENSE)
 
 [English](README.md) · [快速上手](#快速上手) · [示例](examples) · [使用指南](docs/guide_zh.md) · [参与贡献](CONTRIBUTING_zh.md) · [安全政策](SECURITY_zh.md)
 
@@ -171,4 +171,4 @@ async fn main() -> Result<()> {
 
 ## 开源许可
 
-原创代码采用 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 双许可（任选其一），第三方依赖遵循各自许可。
+rfssh 采用 [MIT 许可证](LICENSE)。第三方依赖遵循各自的许可证。
