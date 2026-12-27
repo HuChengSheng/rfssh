@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         English or Chinese is welcome. 欢迎用中文或英文填写。
-        [Usage guide](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide.md) · [中文指南](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide_zh.md)
+        [Usage guide](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide.md) · [中文指南](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide_zh.md) · [Examples / 示例](https://github.com/HuChengSheng/rfssh/tree/main/examples)
 
         [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
   - type: textarea
@@ -20,4 +20,4 @@ body:
     id: context
     attributes:
       label: What you tried / 已尝试的方法
-      description: Include only relevant code or logs. Remove credentials and private keys. 请只贴相关代码或日志，移除凭据和私钥。
+      description: Include relevant versions, Cargo features or a short example. Remove secrets first. 请附上相关版本、Cargo 特性或简短示例，并先移除敏感信息。

@@ -5,10 +5,26 @@ body:
   - type: markdown
     attributes:
       value: |
-        English or Chinese is welcome. Remove credentials, private keys and identifying details from examples and logs.
-        欢迎用中文或英文填写。请移除示例和日志中的凭据、私钥及身份信息。
+        [Search existing issues](https://github.com/HuChengSheng/rfssh/issues) before opening a report. English and Chinese are welcome.
+        请先[搜索已有问题](https://github.com/HuChengSheng/rfssh/issues)，欢迎用中文或英文填写。
 
         [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
+  - type: input
+    id: version
+    attributes:
+      label: rfssh version or commit / 版本或提交号
+      description: Include the SSH peer and its version if known. 如已知，请附上 SSH 对端软件及版本。
+      placeholder: rfssh 0.1.0, OpenSSH 10.6p2
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment / 运行环境
+      description: Include the OS, Rust version, rfssh role and Cargo features. 请注明操作系统、Rust 版本、客户端或服务端角色及启用的特性。
+      placeholder: Windows 11, Rust 1.91, client, default + sftp
+    validations:
+      required: true
   - type: textarea
     id: behavior
     attributes:
@@ -16,13 +32,14 @@ body:
       description: What did you try, and what happened? 你尝试了什么？结果与预期有何不同？
     validations:
       required: true
-  - type: input
-    id: environment
-    attributes:
-      label: Version and environment / 版本和环境
-      description: Include the rfssh version or commit, OS, Rust version and SSH peer if known. 请尽量提供 rfssh 版本或提交号、系统、Rust 版本和 SSH 对端。
   - type: textarea
     id: reproduction
     attributes:
       label: Steps or minimal example / 复现步骤或最小示例
-      description: Mention the client or server role and any optional Cargo features. 请说明 rfssh 作为客户端还是服务端，以及启用的可选 Cargo 特性。
+      description: Use a local example with temporary keys and synthetic data. 请使用临时密钥和模拟数据提供本地示例。
+  - type: textarea
+    id: details
+    attributes:
+      label: Redacted configuration or logs / 脱敏配置或日志
+      description: Remove private keys, passwords, tokens, hostnames and session contents. 请移除私钥、密码、令牌、主机名和会话内容。
+      render: text
