@@ -37,7 +37,8 @@ pub fn issue(screen: u32, lifetime: Duration) -> Result<(Request, Grant)> {
         .map_err(|_| Error::Crypto("X11 randomness"))?;
     let mut hex = Zeroizing::new([0u8; 32]);
     const DIGITS: &[u8] = b"0123456789abcdef";
-    for (out, byte) in hex.chunks_exact_mut(2).zip(placeholder.iter().copied()) {
+    let (pairs, _) = hex.as_chunks_mut::<2>();
+    for (out, byte) in pairs.iter_mut().zip(placeholder.iter().copied()) {
         out[0] = DIGITS[usize::from(byte >> 4)];
         out[1] = DIGITS[usize::from(byte & 15)];
     }
@@ -196,7 +197,7 @@ mod tests {
         let mut data = Zeroizing::new(header(order)?.to_vec());
         data.extend(NAME.as_bytes());
         data.extend([0, 0]);
-        for pair in cookie.chunks_exact(2) {
+        for pair in cookie.as_chunks::<2>().0 {
             let text = std::str::from_utf8(pair).map_err(|_| Error::Protocol("hex"))?;
             data.push(u8::from_str_radix(text, 16).map_err(|_| Error::Protocol("hex"))?);
         }

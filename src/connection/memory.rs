@@ -25,13 +25,22 @@ impl Pool {
         self.0.used.load(Ordering::Acquire)
     }
     fn claim(&self, n: usize) -> Result<()> {
-        self.0
-            .used
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
-                value.checked_add(n).filter(|next| *next <= self.0.max)
-            })
-            .map_err(|_| Error::Limit("retained connection memory"))?;
-        Ok(())
+        // AtomicUsize::try_update is still unstable on our minimum Rust version.
+        let mut used = self.used();
+        loop {
+            let next = used
+                .checked_add(n)
+                .filter(|&value| value <= self.0.max)
+                .ok_or(Error::Limit("retained connection memory"))?;
+            match self
+                .0
+                .used
+                .compare_exchange_weak(used, next, Ordering::AcqRel, Ordering::Acquire)
+            {
+                Ok(_) => return Ok(()),
+                Err(actual) => used = actual,
+            }
+        }
     }
     fn release(&self, n: usize) {
         self.0.used.fetch_sub(n, Ordering::AcqRel);

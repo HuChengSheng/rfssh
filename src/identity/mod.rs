@@ -388,10 +388,13 @@ impl HostTrust {
 
     pub fn requires_certificate(&self) -> bool {
         #[cfg(feature = "cert")]
-        if matches!(&*self.0, Trust::Authority(_)) {
-            return true;
+        {
+            matches!(&*self.0, Trust::Authority(_))
         }
-        false
+        #[cfg(not(feature = "cert"))]
+        {
+            false
+        }
     }
 
     /// Observe the identity actually checked for each connection. The callback
