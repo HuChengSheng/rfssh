@@ -2,6 +2,17 @@
 //!
 //! An embeddable SSH-2 client and server library for Rust and Tokio.
 //!
+//! ## Installation
+//!
+//! ```toml
+//! [dependencies]
+//! rfssh = "0.1.0"
+//! tokio = { version = "1", features = ["full"] }
+//! ```
+//!
+//! Enable optional capabilities such as SFTP or port forwarding with Cargo
+//! features (e.g. `rfssh = { version = "0.1.0", features = ["sftp", "forward"] }`).
+//!
 //! ## Core Entry Points
 //!
 //! - **Client**: Build a `Client` with `Client::builder()`, verify the server via

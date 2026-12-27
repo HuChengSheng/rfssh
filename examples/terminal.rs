@@ -1,7 +1,10 @@
 //! Interactive PTY / shell session example.
 //!
-//! Run with:
+//! Run inside this repository:
 //! `cargo run --locked --example terminal`
+//!
+//! Dependencies for a standalone project (`Cargo.toml`):
+//! `rfssh = "0.1.0"` and `tokio = { version = "1", features = ["full"] }`
 
 use rfssh::{Client, ExitStatus, OutputEvent, Pty, Request, Server, identity::KeyPair};
 use tokio::io::{AsyncWriteExt, duplex};

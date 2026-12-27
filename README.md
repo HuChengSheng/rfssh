@@ -1,24 +1,34 @@
 # rfssh · Rust Fast SSH
 
-[Release v0.1.0](https://github.com/HuChengSheng/rfssh/releases/tag/v0.1.0) · [crates.io](https://crates.io/crates/rfssh/0.1.0) · [docs.rs](https://docs.rs/rfssh/0.1.0/rfssh/) · [![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT License](LICENSE)
+[![crates.io](https://img.shields.io/crates/v/rfssh.svg)](https://crates.io/crates/rfssh)
+[![docs.rs](https://docs.rs/rfssh/badge.svg)](https://docs.rs/rfssh)
+[![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[简体中文](README_zh.md) · [Quick start](#quick-start) · [Examples](examples) · [Cargo features](docs/guide.md#cargo-features) · [Usage guide](docs/guide.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[简体中文](README_zh.md) · [Release v0.1.0](https://github.com/HuChengSheng/rfssh/releases/tag/v0.1.0) · [API Docs](https://docs.rs/rfssh) · [Usage Guide](docs/guide.md) · [Cargo Features](docs/guide.md#cargo-features) · [Examples](examples) · [Wiki](https://github.com/HuChengSheng/rfssh/wiki) · [Changelog](CHANGELOG.md)
 
-**rfssh** is an embeddable SSH-2 client and server library for **Rust** and **Tokio**.
-Version 0.1.0 supports public-key login, remote commands and terminal sessions by default. Add SFTP or TCP and Unix socket forwarding through Cargo features. Connect over TCP or supply a stream implementing `AsyncRead + AsyncWrite + Send + Unpin + 'static`.
+**rfssh** is a clean, embeddable SSH-2 client and server library for **Rust** and **Tokio**.
+Run remote commands, host custom SSH endpoints, open interactive terminals (PTY), transfer files over SFTP, or forward TCP and Unix sockets—over regular TCP or any custom async stream.
 
 ## Why rfssh?
 
-- The high-level `Client` verifies the host before login. The default policy uses AEAD ciphers and Ed25519 signatures and prefers hybrid key exchange (`mlkem768x25519-sha256`).
-- Your application decides which commands, files and forwarding targets to allow. The server never launches a system shell automatically.
-- Set timeouts, channel windows and queue memory budgets per connection or across a server. Enable per-IP admission controls with `SourceLimits`.
-- The crate forbids unsafe Rust in its own code.
+- **Simple High-Level API**: Build an SSH `Client` or `Server` in ~15 lines of Rust.
+- **Safe by Default**: `#![forbid(unsafe_code)]`, mandatory host-key verification before login, AEAD ciphers + Ed25519 signatures, and post-quantum hybrid key exchange (`mlkem768x25519-sha256`).
+- **Explicit & Embeddable**: `rfssh` never spawns `/bin/sh` or touches local sockets behind your back—your application decides which commands, files, and forwarding targets to allow.
+- **Bounded Resources**: Built-in timeouts, channel flow control, per-connection and server-wide memory limits, plus optional per-IP admission controls (`SourceLimits`).
+- **Modular Cargo Features**: Enable only what you need—SFTP, port forwarding, SSH Agent & Windows Pageant, OpenSSH certificates, password / interactive / GSSAPI auth, `ssh_config` + `ProxyJump`, or `wasm32-wasip1`.
 
 ---
 
 ## Installation
 
-Use **Rust 1.91+** and add these dependencies to your application's `Cargo.toml`. Commit the application's `Cargo.lock` to preserve the resolved versions.
+Requires **Rust 1.91+** (Edition 2024) and **Tokio**.
+
+```console
+cargo add rfssh
+```
+
+Or add `rfssh` directly to your `Cargo.toml`:
 
 ```toml
 [dependencies]
@@ -26,12 +36,12 @@ rfssh = "0.1.0"
 tokio = { version = "1", features = ["full"] }
 ```
 
-To enable SFTP and TCP forwarding, replace the `rfssh` line with `rfssh = { version = "0.1.0", features = ["sftp", "forward"] }`. See [feature combinations](docs/guide.md#cargo-features).
-
-If your registry cannot resolve the version yet, use the Git tag in place of the registry dependency.
+To enable SFTP file transfers and TCP port forwarding:
 
 ```toml
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", tag = "v0.1.0" }
+[dependencies]
+rfssh = { version = "0.1.0", features = ["sftp", "forward"] }
+tokio = { version = "1", features = ["full"] }
 ```
 
 ---
@@ -40,10 +50,10 @@ rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", tag = "v0.1.0" }
 
 ### 1. Run the Built-in Examples
 
-Clone the repository and run a local example. Each example creates temporary keys and works without a system SSH daemon.
+Every example generates temporary Ed25519 keys in memory and runs without a local SSH daemon:
 
 ```console
-git clone --branch v0.1.0 https://github.com/HuChengSheng/rfssh.git
+git clone https://github.com/HuChengSheng/rfssh.git
 cd rfssh
 cargo run --locked --example embedded
 cargo run --locked --example tcp
@@ -52,17 +62,17 @@ cargo run --locked --features sftp --example sftp
 cargo run --locked --features forward --example port_forward
 ```
 
-| Example | What it shows |
+| Example | What it demonstrates |
 | --- | --- |
-| [`examples/embedded.rs`](examples/embedded.rs) | In-memory client and server. The `status` command returns `ready`. |
+| [`examples/embedded.rs`](examples/embedded.rs) | Minimal client + server over an in-memory stream (`status` → `ready`) |
 | [`examples/tcp.rs`](examples/tcp.rs) | Real local TCP listener and client connection (`127.0.0.1`) |
 | [`examples/terminal.rs`](examples/terminal.rs) | Interactive PTY / shell session |
 | [`examples/sftp.rs`](examples/sftp.rs) | SFTP v3 file upload and download |
 | [`examples/port_forward.rs`](examples/port_forward.rs) | Local TCP port forwarding through an SSH tunnel |
 
-### 2. Connect and run a command
+### 2. SSH Client: Connect and Run a Command
 
-The next two snippets are independent. Replace the example host and key paths with your own values. For a matching client and server, run [the TCP example](examples/tcp.rs).
+The client and server snippets below are standalone templates—replace the host and key paths with your own, or run [`examples/tcp.rs`](examples/tcp.rs) for a self-contained pair.
 
 ```rust,no_run
 use rfssh::{Client, HostTrust, Result, identity::KeyPair};
@@ -137,15 +147,40 @@ async fn main() -> Result<()> {
 
 ---
 
+## Common Cargo Features
+
+Default features (`client`, `server`, `net`, `known-hosts`, `key-encryption`, `hybrid`) cover Ed25519 + TCP client/server usage out of the box.
+
+| Feature | Default | Capability |
+| --- | :---: | --- |
+| `client` / `server` / `net` | Yes | SSH client & server builders + Tokio TCP sockets |
+| `known-hosts` / `key-encryption` | Yes | OpenSSH `known_hosts` verification & passphrase-encrypted private keys |
+| `hybrid` | Yes | Post-quantum hybrid key exchange (`mlkem768x25519-sha256`) |
+| `sftp` | No | SFTP v3 client (`sftp::Client`) and server adapter (`sftp::serve`) |
+| `forward` / `unix-forward` | No | Local & remote TCP / Unix domain socket forwarding |
+| `password` / `interactive` | No | Password and `keyboard-interactive` authentication |
+| `cert` | No | OpenSSH user and host certificate verification |
+| `rsa` / `ecdsa` | No | RSA-SHA2 and NIST P-256/384/521 signatures (also opt in via `Policy`) |
+| `key-formats` / `ppk` | No | PKCS#8 PEM and PuTTY `.ppk` v3 private key import |
+| `agent` / `pageant` | No | SSH Agent (`agent-server`, `agent-admin`, `agent-forward`) & Windows Pageant |
+| `config` | No | Strict `ssh_config` subset and multi-hop `ProxyJump` (`JumpDialer`) |
+| `gssapi-client` / `x11` / `observe` | No | External GSSAPI client / single-use X11 grant / lifecycle event observer |
+| `wasm-client` | No | Client support on `wasm32-wasip1` over a host-supplied stream |
+
+See [Cargo features by use case](docs/guide.md#cargo-features) and [`Cargo.toml`](Cargo.toml) for minimal `default-features = false` combinations.
+
+---
+
 ## Documentation Map
 
-- **[Usage Guide & Cookbook](docs/guide.md)**: Practical recipes for keys, password/certificate auth, PTY shells, SFTP, port forwarding, and jump hosts.
-- **[Architecture & Security Policies](docs/design.md)**: How `Connection` and `Driver` work, `StrictKex` modes, per-IP rate limiting, and security boundaries.
-- **[Error Handling & Diagnostics](docs/diagnostics.md)**: Using `*_detailed` APIs, preserving partial command output with `Command::report()`, and retry safety.
+- **[API Reference (docs.rs)](https://docs.rs/rfssh)**: Generated Rustdoc for all types and feature flags.
+- **[Usage Guide & Cookbook](docs/guide.md)**: Practical recipes for keys, auth, PTY shells, SFTP, port forwarding, jump hosts, and Cargo features.
+- **[Architecture & Security Policies](docs/design.md)**: `Connection` / `Driver` model, `StrictKex` modes, per-IP rate limiting, and host boundaries.
+- **[Error Handling & Diagnostics](docs/diagnostics.md)**: `*_detailed` APIs, keeping partial output with `Command::report()`, and retry safety.
 - **[Limits, Timeouts & Memory Control](docs/resources.md)**: Tuning `Limits`, server-wide `Capacity`, and `SourceLimits`.
-- **[Wiki](https://github.com/HuChengSheng/rfssh/wiki)**: Quick online reference and FAQ.
+- **[GitHub Wiki](https://github.com/HuChengSheng/rfssh/wiki)** · **[Changelog](CHANGELOG.md)**: Online quick reference, FAQ, and release history.
 - **[Contributing](CONTRIBUTING.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)** · **[Security Policy](SECURITY.md)**: Local checks, community standards, and private vulnerability reporting.
 
 ## License
 
-rfssh is licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.
+`rfssh` is licensed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses.

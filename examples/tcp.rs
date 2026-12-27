@@ -1,7 +1,10 @@
 //! Real TCP SSH client & server example on localhost (`127.0.0.1`).
 //!
-//! Run with:
+//! Run inside this repository:
 //! `cargo run --locked --example tcp`
+//!
+//! Dependencies for a standalone project (`Cargo.toml`):
+//! `rfssh = "0.1.0"` and `tokio = { version = "1", features = ["full"] }`
 
 use rfssh::{Client, ExitStatus, Request, Server, identity::KeyPair};
 use std::time::Duration;

@@ -1,7 +1,11 @@
 //! Self-contained SFTP v3 upload and download example.
 //!
-//! Run with:
+//! Run inside this repository:
 //! `cargo run --locked --features sftp --example sftp`
+//!
+//! Dependencies for a standalone project (`Cargo.toml`):
+//! `rfssh = { version = "0.1.0", features = ["sftp"] }`,
+//! `tokio = { version = "1", features = ["full"] }`, and `tempfile = "3"`
 
 use rfssh::{Client, Error, Server, identity::KeyPair, sftp};
 use tokio::{fs::File, io::duplex};

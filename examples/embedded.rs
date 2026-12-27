@@ -1,7 +1,10 @@
 //! Minimal in-memory SSH client & server example.
 //!
-//! Run with:
+//! Run inside this repository:
 //! `cargo run --locked --example embedded`
+//!
+//! Dependencies for a standalone project (`Cargo.toml`):
+//! `rfssh = "0.1.0"` and `tokio = { version = "1", features = ["full"] }`
 
 use rfssh::{Client, ExitStatus, Request, Server, identity::KeyPair};
 use std::time::Duration;

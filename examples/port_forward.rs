@@ -1,7 +1,11 @@
 //! Local TCP port forwarding over an SSH connection (`direct-tcpip`).
 //!
-//! Run with:
+//! Run inside this repository:
 //! `cargo run --locked --features forward --example port_forward`
+//!
+//! Dependencies for a standalone project (`Cargo.toml`):
+//! `rfssh = { version = "0.1.0", features = ["forward"] }` and
+//! `tokio = { version = "1", features = ["full"] }`
 
 use rfssh::{ChannelKind, Client, Incoming, Server, identity::KeyPair};
 use tokio::{
