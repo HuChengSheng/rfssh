@@ -38,7 +38,7 @@ A `Server` defaults to `Capacity::new(256, 32, 2048)?` (up to **256** active con
 You can customize `Capacity` and share a single `Capacity` clone across multiple `Server` listeners:
 
 ```rust,no_run
-use rfssh::{Capacity, Result, Server};
+use rfssh::{Capacity, Result};
 
 fn build_pool() -> Result<Capacity> {
     Capacity::new(500, 64, 4096)?

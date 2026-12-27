@@ -19,7 +19,7 @@ Use it to run remote commands, host custom SSH endpoints, open interactive termi
 
 ## Installation
 
-**0.1.0 is in development.** Add the Git dependency below to try the current source with **Rust 1.91+** and **Tokio**. Keep your application's `Cargo.lock` to reproduce the same revision.
+`0.1.0` is in pre-release development (not yet published on crates.io). Requires **Rust 1.91+** (Edition 2024) and **Tokio**. Add the Git dependency below—Cargo will pin the exact commit in your `Cargo.lock`:
 
 ```toml
 [dependencies]
@@ -27,10 +27,12 @@ rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
 tokio = { version = "1", features = ["full"] }
 ```
 
-To enable SFTP and port forwarding, replace the `rfssh` line with the following entry.
+Need SFTP or port forwarding? Enable the optional Cargo features:
 
 ```toml
+[dependencies]
 rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
+tokio = { version = "1", features = ["full"] }
 ```
 
 ---
@@ -167,7 +169,8 @@ See [`Cargo.toml`](Cargo.toml) for the exact dependency mapping of each feature.
 - **[Architecture & Security Policies](docs/design.md)**: How `Connection` and `Driver` work, `StrictKex` modes, per-IP rate limiting, and security boundaries.
 - **[Error Handling & Diagnostics](docs/diagnostics.md)**: Using `*_detailed` APIs, preserving partial command output with `Command::report()`, and retry safety.
 - **[Limits, Timeouts & Memory Control](docs/resources.md)**: Tuning `Limits`, server-wide `Capacity`, and `SourceLimits`.
-- **[Contributing](CONTRIBUTING.md)** & **[Security Policy](SECURITY.md)**: Local test commands and vulnerability reporting.
+- **[Wiki](https://github.com/HuChengSheng/rfssh/wiki)**: Quick online reference and FAQ.
+- **[Contributing](CONTRIBUTING.md)** · **[Code of Conduct](CODE_OF_CONDUCT.md)** · **[Security Policy](SECURITY.md)**: Local checks, community standards, and private vulnerability reporting.
 
 ## License
 

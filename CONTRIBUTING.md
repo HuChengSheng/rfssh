@@ -6,7 +6,7 @@ Questions, bug reports and pull requests are welcome in English or Chinese. Plea
 
 ## Before Opening a Pull Request
 
-- [Open an issue](https://github.com/HuChengSheng/rfssh/issues/new/choose) to discuss changes to wire behavior, default security policies or public APIs.
+- **Discuss major changes first**: [Open an issue](https://github.com/HuChengSheng/rfssh/issues/new/choose) before changing wire behavior, default security policies, or public APIs.
 - **Describe impact clearly**: In your PR, note what behavior changed, any compatibility implications, and what happens when a caller cancels or times out an operation.
 - **Report vulnerabilities privately**: Never open a public issue for security bugs—follow [SECURITY.md](SECURITY.md).
 

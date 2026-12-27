@@ -8,9 +8,13 @@ This applies to everyone participating in rfssh issues, pull requests, reviews a
 - Discuss the code and the evidence respectfully. Harassment, discrimination, personal attacks and threats are unacceptable.
 - Protect privacy. Remove credentials, private keys, identifying details and private session data before sharing examples or logs.
 
-Use GitHub’s reporting tools to report abusive content. Maintainers may remove harmful content, lock a discussion or restrict participation. For suspected software vulnerabilities, use the [private security reporting form](https://github.com/HuChengSheng/rfssh/security/advisories/new).
+Use GitHub's reporting tools to report abusive content. Maintainers may remove harmful content, lock a discussion or restrict participation. For suspected software vulnerabilities, use the [private security reporting form](https://github.com/HuChengSheng/rfssh/security/advisories/new).
+
+---
 
 ## 社区行为准则
+
+[English](#code-of-conduct)
 
 本准则适用于参与 rfssh 问题反馈、合并请求、代码评审及讨论的所有人。欢迎使用中文或英文交流。
 

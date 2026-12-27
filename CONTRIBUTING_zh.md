@@ -6,7 +6,7 @@
 
 ## 提交前沟通
 
-- 涉及 SSH 协议交互、默认安全策略或公开 API 的调整，请先[创建 Issue](https://github.com/HuChengSheng/rfssh/issues/new/choose) 沟通方案。
+- **重大改动先讨论**：涉及 SSH 协议交互、默认安全策略或公开 API 的调整，请先[创建 Issue](https://github.com/HuChengSheng/rfssh/issues/new/choose) 沟通方案。
 - **PR 说明清晰**：请在 PR 中简明列出行为变化、兼容性影响，以及异步操作被取消或超时时的预期表现。
 - **安全问题私密报告**：切勿在公开 Issue 中披露安全漏洞细节，请参考 [安全政策](SECURITY_zh.md)。
 

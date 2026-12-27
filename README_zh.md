@@ -19,7 +19,7 @@
 
 ## 安装
 
-**0.1.0 仍在开发中。** 使用 **Rust 1.91+** 和 **Tokio**，可通过以下 Git 依赖试用当前源码。保留应用的 `Cargo.lock` 即可锁定所用的提交。
+`0.1.0` 目前处于发布前开发阶段（尚未发布至 crates.io），需要 **Rust 1.91+**（Edition 2024）和 **Tokio**。可通过 Git 依赖引入（提交应用的 `Cargo.lock` 即可锁定所用版本）：
 
 ```toml
 [dependencies]
@@ -27,10 +27,12 @@ rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
 tokio = { version = "1", features = ["full"] }
 ```
 
-如需启用 SFTP 和端口转发，将上面的 `rfssh` 依赖替换为以下配置。
+如果需要使用 SFTP 文件传输或端口转发，按需开启对应特性即可：
 
 ```toml
+[dependencies]
 rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
+tokio = { version = "1", features = ["full"] }
 ```
 
 ---
@@ -167,7 +169,8 @@ async fn main() -> Result<()> {
 - **[架构与安全策略](docs/design_zh.md)**：`Connection` 与 `Driver` 模型、`StrictKex` 严格密钥交换模式、单 IP 接入限流与宿主安全边界。
 - **[错误处理与操作诊断](docs/diagnostics_zh.md)**：`*_detailed` 详细错误、`Command::report()` 保留中断前的部分输出、以及请求重试安全性判断。
 - **[超时、并发与资源限制](docs/resources_zh.md)**：如何配置单连接 `Limits`、全局 `Capacity` 与单 IP `SourceLimits`。
-- **[参与贡献](CONTRIBUTING_zh.md)** 与 **[安全政策](SECURITY_zh.md)**：本地校验命令与安全问题私密报告方式。
+- **[GitHub Wiki](https://github.com/HuChengSheng/rfssh/wiki)**：在线速查手册与常见问答（FAQ）。
+- **[参与贡献](CONTRIBUTING_zh.md)** · **[社区行为准则](CODE_OF_CONDUCT.md#社区行为准则)** · **[安全政策](SECURITY_zh.md)**：本地校验命令、社区规范与私密漏洞报告入口。
 
 ## 开源许可
 
