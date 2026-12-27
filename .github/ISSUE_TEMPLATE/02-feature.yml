@@ -1,0 +1,22 @@
+name: Feature request / 功能建议
+description: Suggest an API, capability or improvement. 提议新接口、功能或改进。
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 欢迎用中文或英文填写。
+
+        [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case / 使用场景
+      description: What are you building, and what is difficult with rfssh today? 你在开发什么？目前使用 rfssh 遇到了什么限制？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior / 期望的行为
+      description: A short Rust example or a description of your workaround is welcome. 可以提供简短的 Rust 示例，或说明现有的替代做法。

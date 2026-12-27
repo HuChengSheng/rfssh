@@ -1,0 +1,23 @@
+name: Question / 使用咨询
+description: Ask about using rfssh in your Rust project. 咨询如何在 Rust 项目中使用 rfssh。
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. 欢迎用中文或英文填写。
+        [Usage guide](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide.md) · [中文指南](https://github.com/HuChengSheng/rfssh/blob/main/docs/guide_zh.md)
+
+        [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question / 你的问题
+      description: What are you trying to do, and where are you stuck? 你想实现什么？在哪一步遇到了困难？
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you tried / 已尝试的方法
+      description: Include only relevant code or logs. Remove credentials and private keys. 请只贴相关代码或日志，移除凭据和私钥。

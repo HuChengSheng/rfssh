@@ -1,0 +1,105 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "rfssh"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+description = "Async SSH-2 client and server for Rust and Tokio with SFTP, port forwarding and jump hosts"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/HuChengSheng/rfssh"
+documentation = "https://github.com/HuChengSheng/rfssh/blob/main/docs/guide.md"
+keywords = ["ssh", "sftp", "tokio", "ssh-client", "ssh-server"]
+categories = ["network-programming", "asynchronous"]
+include = [
+    "/src/**", "/tests/**", "/examples/**",
+    "/README*.md", "/LICENSE*", "/SECURITY*.md", "/CHANGELOG*.md", "/Cargo.lock",
+    "/docs/guide.md", "/docs/guide_zh.md",
+    "/docs/design.md", "/docs/design_zh.md",
+    "/docs/diagnostics.md", "/docs/diagnostics_zh.md",
+    "/docs/resources.md", "/docs/resources_zh.md",
+]
+
+[features]
+default = ["client","server","net","known-hosts","key-encryption","hybrid"]
+client = []
+server = []
+net = ["tokio/net"]
+known-hosts = []
+key-encryption = ["ssh-key/encryption"]
+hybrid = ["dep:ml-kem"]
+rsa = ["ssh-key/rsa"]
+ecdsa = ["ssh-key/p256", "ssh-key/p384", "ssh-key/p521"]
+key-formats = ["dep:pkcs8","dep:ed25519-dalek","dep:rsa","dep:p256","dep:p384","dep:p521","key-encryption","rsa","ecdsa"]
+ppk = ["ssh-key/ppk"]
+cert = []
+password = []
+interactive = []
+gssapi-client = ["client"]
+agent = ["net"]
+agent-admin = ["agent"]
+agent-server = ["agent"]
+agent-forward = ["agent"]
+pageant = ["agent"]
+forward = []
+unix-forward = ["forward","net"]
+x11 = []
+config = []
+sftp = ["dep:russh-sftp","tokio/fs"]
+observe = []
+wasm-client = ["client","dep:getrandom"]
+
+[dependencies]
+bytes = "1.12"
+tokio = { version = "1.54", features = ["rt","macros","io-util","sync","time"] }
+ring = "0.17.14"
+sha2 = {version = "0.11", features = ["zeroize"]}
+signature = "3"
+ssh-encoding = {version = "0.4.1", features = ["bytes"]}
+ssh-key = {version = "0.7.0", features = ["ed25519"]}
+rand = "0.10"
+zeroize = "1.9"
+thiserror = "2"
+ml-kem = {version = "0.3",features = ["zeroize"],optional = true}
+pkcs8 = {version = "0.11",features = ["encryption","std","pem"],optional = true}
+ed25519-dalek = {version = "3",features = ["pkcs8","alloc"],optional = true}
+rsa = {version = "0.10",optional = true}
+p256 = {version = "0.14",optional = true}
+p384 = {version = "0.14",optional = true}
+p521 = {version = "0.14",optional = true}
+russh-sftp = {version = "4.0.0",optional = true}
+getrandom = {version = "0.4", features = ["wasm_js"], optional = true}
+
+[dev-dependencies]
+tokio = { version = "1.54", features = ["test-util","net","fs"] }
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[example]]
+name = "embedded"
+required-features = ["client","server"]
+
+[[example]]
+name = "tcp"
+required-features = ["client","server","net"]
+
+[[example]]
+name = "terminal"
+required-features = ["client","server"]
+
+[[example]]
+name = "sftp"
+required-features = ["client","server","sftp"]
+
+[[example]]
+name = "port_forward"
+required-features = ["client","server","net","forward"]
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

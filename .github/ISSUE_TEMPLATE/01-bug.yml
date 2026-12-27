@@ -1,0 +1,28 @@
+name: Bug report / 问题反馈
+description: Report unexpected behavior, a regression or a documentation error. 反馈异常行为、回归或文档错误。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. Remove credentials, private keys and identifying details from examples and logs.
+        欢迎用中文或英文填写。请移除示例和日志中的凭据、私钥及身份信息。
+
+        [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior / 预期和实际行为
+      description: What did you try, and what happened? 你尝试了什么？结果与预期有何不同？
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment / 版本和环境
+      description: Include the rfssh version or commit, OS, Rust version and SSH peer if known. 请尽量提供 rfssh 版本或提交号、系统、Rust 版本和 SSH 对端。
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps or minimal example / 复现步骤或最小示例
+      description: Mention the client or server role and any optional Cargo features. 请说明 rfssh 作为客户端还是服务端，以及启用的可选 Cargo 特性。
