@@ -2,7 +2,7 @@
 
 [![rfssh 检查](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT 许可证](LICENSE)
 
-[English](README.md) · [快速上手](#快速上手) · [示例](examples) · [使用指南](docs/guide_zh.md) · [参与贡献](CONTRIBUTING_zh.md) · [安全政策](SECURITY_zh.md)
+[English](README.md) · [快速上手](#快速上手) · [示例](examples) · [功能配置](docs/guide_zh.md#cargo-特性配置) · [使用指南](docs/guide_zh.md) · [参与贡献](CONTRIBUTING_zh.md) · [安全政策](SECURITY_zh.md)
 
 **rfssh** 是一个基于 **Rust** 和 **Tokio** 的轻量、可嵌入 SSH-2 客户端与服务端库。
 你可以用它在普通 TCP 连接或任意异步流（`AsyncRead + AsyncWrite`）之上执行远程命令、构建内嵌 SSH 服务端、打开交互式终端（PTY）、通过 SFTP 传输文件，或进行 TCP/Unix 端口转发。
@@ -13,13 +13,13 @@
 - **默认安全**：全库禁用 `unsafe`（`#![forbid(unsafe_code)]`），登录前强制校验服务端主机密钥，默认启用现代 AEAD 加密、Ed25519 签名与后量子混合密钥交换（`mlkem768x25519-sha256`）。
 - **显式可控**：不会在后台偷偷调用系统 `/bin/sh` 或擅自开放端口；允许执行哪些命令、读写哪些文件、转发到哪些地址，完全由你的业务代码决定。
 - **资源有界**：内置握手与请求超时、通道窗口流控、单连接与全局内存上限，以及可选的单 IP 接入限流（`SourceLimits`）。
-- **按需裁剪**：通过 Cargo Feature 按需开启 SFTP、端口转发、SSH Agent / Windows Pageant、OpenSSH 证书、密码/交互式/GSSAPI 认证、`ssh_config` 跳板机（`ProxyJump`）或 `wasm32-wasip1` 客户端。
+- 默认配置支持**公钥登录、远程命令和交互式终端**。SFTP、端口转发等功能可通过 Cargo 按需添加。
 
 ---
 
 ## 安装
 
-`0.1.0` 目前处于发布前开发阶段（尚未发布至 crates.io），需要 **Rust 1.91+**（Edition 2024）和 **Tokio**。可通过 Git 依赖引入（提交应用的 `Cargo.lock` 即可锁定所用版本）：
+`0.1.0` 仍在开发中，尚未发布到 crates.io。使用 **Rust 1.91+** 和 **Tokio**，将以下依赖加入应用的 `Cargo.toml`。默认配置已包含 SSH 客户端和服务端。提交应用的 `Cargo.lock` 即可锁定所用版本。
 
 ```toml
 [dependencies]
@@ -27,13 +27,7 @@ rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
 tokio = { version = "1", features = ["full"] }
 ```
 
-如果需要使用 SFTP 文件传输或端口转发，按需开启对应特性即可：
-
-```toml
-[dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
-tokio = { version = "1", features = ["full"] }
-```
+例如，要同时启用 SFTP 和 TCP 转发，在上面的 `rfssh` 依赖中添加 `features = ["sftp", "forward"]`。只需其中一项时，保留对应名称即可。[按场景查看完整配置和用法](docs/guide_zh.md#cargo-特性配置)。
 
 ---
 
@@ -133,33 +127,6 @@ async fn main() -> Result<()> {
     server.listen("127.0.0.1:2222").await
 }
 ```
-
----
-
-## 常用 Cargo 特性速查
-
-默认特性（`client`、`server`、`net`、`known-hosts`、`key-encryption`、`hybrid`）已覆盖绝大多数 Ed25519 + TCP 场景。
-
-| 特性名 | 默认开启 | 功能说明 |
-| --- | :---: | --- |
-| `client` / `server` | 是 | 高层 SSH 客户端与服务端构建器 |
-| `net` | 是 | Tokio TCP 网络连接与监听（`connect`、`listen`、`serve`） |
-| `known-hosts` | 是 | OpenSSH `known_hosts` 文件解析与主机校验 |
-| `key-encryption` | 是 | 支持加载与导出带口令加密的 OpenSSH 私钥 |
-| `hybrid` | 是 | 后量子混合密钥交换（`mlkem768x25519-sha256`） |
-| `sftp` | 否 | SFTP v3 客户端（`sftp::Client`）与服务端适配（`sftp::serve`） |
-| `forward` / `unix-forward` | 否 | 本地与远程 TCP / Unix 域套接字端口转发 |
-| `password` / `interactive` | 否 | 密码认证与键盘交互式（`keyboard-interactive`）认证 |
-| `cert` | 否 | OpenSSH 用户证书与主机证书校验 |
-| `rsa` / `ecdsa` | 否 | RSA-SHA2 与 NIST P-256/384/521 密钥支持（还需在 `Policy` 中显式开启） |
-| `key-formats` / `ppk` | 否 | PKCS#8 PEM/DER 与 PuTTY `.ppk` v3 私钥格式导入 |
-| `agent` / `pageant` | 否 | SSH Agent 客户端（及 `agent-server`、`agent-admin`、`agent-forward`）与 Windows Pageant |
-| `config` | 否 | `ssh_config` 子集解析与多跳跳板机（`ProxyJump` / `JumpDialer`） |
-| `gssapi-client` / `x11` | 否 | 外部 GSSAPI-with-MIC 客户端接入 / 单次 X11 转发授权 |
-| `observe` | 否 | 非阻塞的连接生命周期与流量统计事件订阅 |
-| `wasm-client` | 否 | `wasm32-wasip1` 目标下的客户端支持（由宿主传入异步流） |
-
-完整的依赖对应关系请查看 [`Cargo.toml`](Cargo.toml)。
 
 ---
 

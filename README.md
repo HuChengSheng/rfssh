@@ -2,7 +2,7 @@
 
 [![rfssh checks](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HuChengSheng/rfssh/actions/workflows/ci.yml) · [Rust 1.91+](Cargo.toml) · [MIT License](LICENSE)
 
-[简体中文](README_zh.md) · [Quick start](#quick-start) · [Examples](examples) · [Usage guide](docs/guide.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
+[简体中文](README_zh.md) · [Quick start](#quick-start) · [Examples](examples) · [Cargo features](docs/guide.md#cargo-features) · [Usage guide](docs/guide.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 **rfssh** is a clean, embeddable SSH-2 client and server library for **Rust** and **Tokio**.
 Use it to run remote commands, host custom SSH endpoints, open interactive terminals (PTY), transfer files over SFTP, or forward TCP/Unix ports—over regular TCP sockets or any async `AsyncRead + AsyncWrite` stream.
@@ -13,13 +13,13 @@ Use it to run remote commands, host custom SSH endpoints, open interactive termi
 - **Safe by Default**: `#![forbid(unsafe_code)]`, mandatory host-key verification before login, modern AEAD ciphers + Ed25519 + post-quantum hybrid key exchange (`mlkem768x25519-sha256`).
 - **Embeddable & Explicit**: `rfssh` never spawns `/bin/sh` or touches local sockets behind your back—your application decides which commands, files, or forwarding targets to allow.
 - **Bounded Resources**: Built-in timeouts, channel flow control, connection/global memory limits, and optional per-IP rate limiting (`SourceLimits`).
-- **Modular Cargo Features**: Enable only what you need—SFTP, port forwarding, SSH Agent & Windows Pageant, OpenSSH certificates, password/interactive/GSSAPI auth, `ssh_config` + `ProxyJump`, or `wasm32-wasip1`.
+- **Modular builds** include public-key login, remote commands and interactive terminals by default. Add SFTP, port forwarding and other capabilities through Cargo.
 
 ---
 
 ## Installation
 
-`0.1.0` is in pre-release development (not yet published on crates.io). Requires **Rust 1.91+** (Edition 2024) and **Tokio**. Add the Git dependency below—Cargo will pin the exact commit in your `Cargo.lock`:
+`0.1.0` is in development. With **Rust 1.91+** and **Tokio**, add the Git dependency to your application's `Cargo.toml`. The default build includes both the SSH client and server. Commit your application's `Cargo.lock` to pin the revision.
 
 ```toml
 [dependencies]
@@ -27,13 +27,7 @@ rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main" }
 tokio = { version = "1", features = ["full"] }
 ```
 
-Need SFTP or port forwarding? Enable the optional Cargo features:
-
-```toml
-[dependencies]
-rfssh = { git = "https://github.com/HuChengSheng/rfssh.git", branch = "main", features = ["sftp", "forward"] }
-tokio = { version = "1", features = ["full"] }
-```
+To enable SFTP and TCP forwarding, add `features = ["sftp", "forward"]` to the `rfssh` dependency above. Keep just the names you need. [See complete configuration examples by use case](docs/guide.md#cargo-features).
 
 ---
 
@@ -133,33 +127,6 @@ async fn main() -> Result<()> {
     server.listen("127.0.0.1:2222").await
 }
 ```
-
----
-
-## Common Feature Flags
-
-Default features (`client`, `server`, `net`, `known-hosts`, `key-encryption`, `hybrid`) cover most Ed25519 + TCP applications out of the box.
-
-| Feature | Default | Description |
-| --- | :---: | --- |
-| `client` / `server` | Yes | High-level SSH client and server builders |
-| `net` | Yes | Tokio TCP (`connect`, `listen`, `serve`) |
-| `known-hosts` | Yes | OpenSSH `known_hosts` parsing and verification |
-| `key-encryption` | Yes | Encrypted OpenSSH private keys (passphrase support) |
-| `hybrid` | Yes | Post-quantum hybrid key exchange (`mlkem768x25519-sha256`) |
-| `sftp` | No | SFTP v3 client (`sftp::Client`) and server adapter (`sftp::serve`) |
-| `forward` / `unix-forward` | No | Local & remote TCP / Unix domain socket port forwarding |
-| `password` / `interactive` | No | Password and keyboard-interactive authentication |
-| `cert` | No | OpenSSH user and host certificate verification |
-| `rsa` / `ecdsa` | No | RSA-SHA2 (`rsa-sha2-256/512`) and NIST P-256/384/521 keys (also enable on `Policy`) |
-| `key-formats` / `ppk` | No | PKCS#8 PEM/DER and PuTTY `.ppk` v3 private key import |
-| `agent` / `pageant` | No | SSH Agent client (`agent-server`, `agent-admin`, `agent-forward`) & Windows Pageant |
-| `config` | No | Strict `ssh_config` parser and multi-hop `ProxyJump` (`JumpDialer`) |
-| `gssapi-client` / `x11` | No | External GSSAPI-with-MIC client adapter / single-use X11 setup grant |
-| `observe` | No | Non-blocking connection lifecycle and stats event stream |
-| `wasm-client` | No | Client support on `wasm32-wasip1` with a host-supplied async stream |
-
-See [`Cargo.toml`](Cargo.toml) for the exact dependency mapping of each feature.
 
 ---
 
