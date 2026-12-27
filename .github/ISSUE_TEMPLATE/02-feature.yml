@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        English or Chinese is welcome. 欢迎用中文或英文填写。
+        [Search existing proposals](https://github.com/HuChengSheng/rfssh/issues?q=is%3Aissue%20label%3Aenhancement) and add your use case if it matches.
+        请先[搜索已有建议](https://github.com/HuChengSheng/rfssh/issues?q=is%3Aissue%20label%3Aenhancement)。如有相同需求，可直接补充场景。欢迎使用中文或英文。
 
         [Report a security vulnerability privately / 私下报告安全漏洞](https://github.com/HuChengSheng/rfssh/security/advisories/new)
   - type: textarea
@@ -19,4 +20,4 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior / 期望的行为
-      description: A short Rust example or a description of your workaround is welcome. 可以提供简短的 Rust 示例，或说明现有的替代做法。
+      description: Show the Rust API you would like to use or describe your workaround. 可以用一小段 Rust 代码展示期望的接口，或说明目前的替代做法。
