@@ -235,7 +235,10 @@ impl Pipe {
         if self.end {
             return;
         }
-        self.truncated = lost || !self.tx.is_empty() || self.dirty;
+        // A peer CLOSE ends both directions. A queued EOF is now redundant,
+        // so let shutdown succeed and the reader drain buffered output.
+        self.truncated =
+            lost || self.abort || self.dirty || self.tx.iter().any(|out| !matches!(out, Out::Eof));
         self.unsent = self.queued;
         self.tx.clear();
         self.queued = 0;

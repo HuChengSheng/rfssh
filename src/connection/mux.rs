@@ -851,6 +851,82 @@ fn reject(dest: u32, reason: u32) -> Bytes {
 mod replay {
     use super::*;
     use std::time::Duration;
+    use tokio::io::AsyncWriteExt;
+
+    fn session(now: Instant) -> Result<(Mux, Channel)> {
+        let (tx, _inbox) = mpsc::channel(1);
+        let mut mux = Mux::new(Arc::new(Limits::default()), tx, None, None, Arc::new(()))?;
+        let (id, mut slot, channel) = mux.allocate(true, now)?;
+        slot.flow.confirm(Peer {
+            id: 17,
+            credit: 8192,
+            packet: 1024,
+        })?;
+        slot.deadline = None;
+        mux.slots.insert(id, slot);
+        Ok((mux, channel))
+    }
+
+    async fn close_during_shutdown(mut mux: Mux, ch: &mut Channel, now: Instant) -> Result<()> {
+        let close = Packet::new(CLOSE).number(ch.id()).finish();
+        // Queue stdin EOF, then receive CLOSE before the driver's next write turn.
+        let (shutdown, received) = tokio::join!(
+            biased;
+            ch.shutdown(),
+            async { mux.input(close, now) }
+        );
+        received?;
+        shutdown.map_err(Error::from)
+    }
+
+    #[tokio::test]
+    async fn peer_close_supersedes_pending_eof_and_preserves_output() -> Result<()> {
+        let now = Instant::now();
+        let (mut mux, mut ch) = session(now)?;
+        let id = ch.id();
+        mux.input(Packet::new(DATA).number(id).string("fixture").finish(), now)?;
+        mux.input(
+            Packet::new(REQUEST)
+                .number(id)
+                .string("exit-status")
+                .flag(false)
+                .number(1)
+                .finish(),
+            now,
+        )?;
+        mux.input(Packet::new(EOF).number(id).finish(), now)?;
+        close_during_shutdown(mux, &mut ch, now).await?;
+        assert!(!ch.incomplete());
+        assert!(matches!(ch.next_event().await, Some(ChannelEvent::Data(b)) if b == "fixture"));
+        let Some(ChannelEvent::Request(r)) = ch.next_event().await else {
+            return Err(Error::Incomplete("missing exit status"));
+        };
+        assert!(matches!(r.request, Request::ExitStatus(1)));
+        assert!(matches!(ch.next_event().await, Some(ChannelEvent::Eof)));
+        assert!(matches!(ch.next_event().await, Some(ChannelEvent::Closed)));
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn peer_close_still_reports_unsent_data_and_requests() -> Result<()> {
+        for data in [true, false] {
+            let now = Instant::now();
+            let (mux, mut ch) = session(now)?;
+            if data {
+                ch.write_all(b"input").await?;
+            } else {
+                ch.notify(Request::Shell)?;
+            }
+            let shutdown = close_during_shutdown(mux, &mut ch, now).await;
+            assert!(
+                matches!(shutdown, Err(Error::Io(e)) if e.kind() == std::io::ErrorKind::BrokenPipe)
+            );
+            assert!(ch.incomplete());
+            assert_eq!(ch.close_report().unsent, if data { 5 } else { 0 });
+        }
+        Ok(())
+    }
+
     #[test]
     fn late_open_and_delayed_close_use_injected_time() -> Result<()> {
         let (tx, _inbox) = mpsc::channel(1);
